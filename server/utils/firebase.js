@@ -3,20 +3,26 @@ const path = require("path");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 
-const serviceAccountPath = path.resolve(
-    process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
-    path.join(__dirname, "..", "serviceAccount.json")
-);
+let serviceAccount;
 
-if (!fs.existsSync(serviceAccountPath)) {
-    throw new Error(
-        "Firebase Admin credentials not found. Download a Firebase service-account JSON key " +
-        "and either save it as server/serviceAccount.json or set FIREBASE_SERVICE_ACCOUNT_PATH " +
-        "to its absolute path."
+// Vercel environment variables cannot point to a local service-account file.
+// Store the complete Firebase key JSON in FIREBASE_SERVICE_ACCOUNT instead.
+if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+} else {
+    const serviceAccountPath = path.resolve(
+        process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
+        path.join(__dirname, "..", "serviceAccount.json")
     );
-}
 
-const serviceAccount = require(serviceAccountPath);
+    if (!fs.existsSync(serviceAccountPath)) {
+        throw new Error(
+            "Firebase Admin credentials not found. Set FIREBASE_SERVICE_ACCOUNT on Vercel, " +
+            "or save a local server/serviceAccount.json key for development."
+        );
+    }
+    serviceAccount = require(serviceAccountPath);
+}
 const app = getApps()[0] || initializeApp({
     credential: cert(serviceAccount),
 });
